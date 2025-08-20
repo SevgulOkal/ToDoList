@@ -1,0 +1,280 @@
+<!DOCTYPE html>
+<html lang="tr">
+<head>
+  <meta charset="UTF-8">
+  <title>To-Do List</title>
+  <link rel="stylesheet" href="style.css">
+</head>
+<body>
+  <div class="container">
+    <h1> To-Do List</h1>
+
+     <style>body {
+  font-family: Arial, sans-serif;
+  background:linear-gradient(rgb(247, 71, 112),rgb(254, 131, 166));
+  display: flex;
+  justify-content: center;
+  align-items: center;
+  height: 100vh;
+}
+
+.container {
+  background: rgb(236, 7, 114);
+  padding: 20px;
+  border-radius: 12px;
+  box-shadow: 0 4px 8px rgba(0,0,0,0.1);
+  width: 400px;
+}
+
+h1 {
+  text-align: center;
+}
+
+.input-area {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px;
+  margin-bottom: 15px;
+}
+
+#taskInput, #category, #priority, #deadline {
+  flex: 1;
+  padding: 8px;
+  border-radius: 6px;
+  border: 1px solid #ccc;
+}
+
+button {
+  padding: 8px 12px;
+  border: none;
+  background: #7d0338;
+  color: rgb(243, 240, 240);
+  border-radius: 6px;
+  cursor: pointer;
+}
+
+button:hover {
+  background: #45a049;
+}
+
+ul {
+  list-style: none;
+  padding: 0;
+  margin-top: 20px;
+}
+
+li {
+  background: #f872d4;
+  padding: 10px;
+  margin-bottom: 8px;
+  border-radius: 6px;
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  flex-wrap: wrap;
+}
+
+li.completed {
+  text-decoration: line-through;
+  color: gray;
+}
+
+/* Önem seviyelerine renkler */
+li.low {
+  border-left: 5px solid #690289; /* mor */
+}
+li.medium {
+  border-left: 5px solid #0aaea5; /* turkuaz */
+}
+li.high {
+  border-left: 5px solid #11c008; /* yeşil */
+}
+
+li small {
+  display: block;
+  font-size: 12px;
+  color: #666;
+  margin-top: 5px;
+}
+
+.filter-area {
+  margin-bottom: 15px;
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+
+#filter {
+  padding: 6px;
+  border-radius: 6px;
+  border: 1px solid #ccc;
+}
+
+
+
+     </style>
+     <!-- Filtreleme -->
+    <div class="filter-area">
+      <label for="filter">Filtrele:</label>
+      <select id="filter">
+        <option value="Hepsi">Hepsi</option>
+        <option value="İş">İş</option>
+        <option value="Okul">Okul</option>
+        <option value="Kişisel">Kişisel</option>
+        <option value="Genel">Genel</option>
+      </select>
+    </div>
+       <p> "İyi şeyler yalnızca planlanırsa olur, kötü şeyler kendiliğinden olur."
+         Crosby
+      </p>
+    <!-- Görev ekleme alanı -->
+    <div class="input-area">
+      <input type="text" id="taskInput" placeholder="Görev ekle...">
+
+      <select id="category">
+        <option value="Genel">Genel</option>
+        <option value="İş">İş</option>
+        <option value="Okul">Okul</option>
+        <option value="Kişisel">Kişisel</option>
+      </select>
+
+      <select id="priority">
+        <option value="Düşük">Düşük</option>
+        <option value="Orta">Orta</option>
+        <option value="Yüksek">Yüksek</option>
+      </select>
+
+      <input type="date" id="deadline">
+
+      <button id="addBtn">Ekle</button>
+    </div>
+
+    <!-- Görevler listesi -->
+    <ul id="taskList"></ul>
+  </div>
+
+  <script>
+const addBtn = document.getElementById("addBtn");
+const taskInput = document.getElementById("taskInput");
+const categorySelect = document.getElementById("category");
+const prioritySelect = document.getElementById("priority");
+const deadlineInput = document.getElementById("deadline");
+const taskList = document.getElementById("taskList");
+const filterSelect = document.getElementById("filter");
+
+// Sayfa açılınca görevleri yükle
+window.addEventListener("load", loadTasks);
+
+// Görev ekleme
+addBtn.addEventListener("click", () => {
+  const taskText = taskInput.value.trim();
+  const category = categorySelect.value;
+  const priority = prioritySelect.value;
+  const deadline = deadlineInput.value;
+
+  if (taskText === "") return;
+
+  saveTask(taskText, category, deadline, priority);
+
+  taskInput.value = "";
+  deadlineInput.value = "";
+
+  loadTasks(); // yeni ekleneni sıralı şekilde göster
+});
+
+// Görev ekleme fonksiyonu
+function addTask(taskText, category, deadline, priority, completed = false) {
+  const li = document.createElement("li");
+
+  li.innerHTML = `
+    <div>
+      <strong>${taskText}</strong> 
+      <span>📂 ${category}</span>
+      <span>⚡ ${priority}</span>
+      ${deadline ? `<small>⏰ ${deadline}</small>` : ""}
+    </div>
+  `;
+
+  // Önem seviyesine göre CSS sınıfı ekle
+  if (priority === "Düşük") li.classList.add("low");
+  if (priority === "Orta") li.classList.add("medium");
+  if (priority === "Yüksek") li.classList.add("high");
+
+  if (completed) li.classList.add("completed");
+
+  // Tamamlandı tıklama
+  li.addEventListener("click", () => {
+    li.classList.toggle("completed");
+    updateStorage();
+  });
+
+  // Silme butonu
+  const deleteBtn = document.createElement("button");
+  deleteBtn.textContent = "❌";
+  deleteBtn.style.marginLeft = "10px";
+  deleteBtn.addEventListener("click", (e) => {
+    e.stopPropagation(); 
+    taskList.removeChild(li);
+    updateStorage();
+  });
+
+  li.appendChild(deleteBtn);
+  taskList.appendChild(li);
+}
+
+// LocalStorage’a kaydet
+function saveTask(taskText, category, deadline, priority) {
+  let tasks = JSON.parse(localStorage.getItem("tasks")) || [];
+  tasks.push({ text: taskText, category, deadline, priority, completed: false });
+  localStorage.setItem("tasks", JSON.stringify(tasks));
+}
+
+// Sayfa açılınca yükle
+function loadTasks() {
+  let tasks = JSON.parse(localStorage.getItem("tasks")) || [];
+  taskList.innerHTML = "";
+
+  // 🔥 Öncelik sırasına göre sırala
+  tasks.sort(sortByPriority);
+
+  tasks.forEach(task => addTask(task.text, task.category, task.deadline, task.priority, task.completed));
+}
+
+// LocalStorage güncelle
+function updateStorage() {
+  let tasks = [];
+  document.querySelectorAll("#taskList li").forEach(li => {
+    tasks.push({
+      text: li.querySelector("strong").textContent,
+      category: li.querySelector("span:nth-of-type(1)").textContent.replace("📂 ", ""),
+      priority: li.querySelector("span:nth-of-type(2)").textContent.replace("⚡ ", ""),
+      deadline: li.querySelector("small") ? li.querySelector("small").textContent.replace("⏰ ", "") : "",
+      completed: li.classList.contains("completed")
+    });
+  });
+  localStorage.setItem("tasks", JSON.stringify(tasks));
+}
+
+// 🔥 Filtreleme + sıralama
+filterSelect.addEventListener("change", () => {
+  const selectedCategory = filterSelect.value;
+  let tasks = JSON.parse(localStorage.getItem("tasks")) || [];
+
+  taskList.innerHTML = "";
+
+  tasks
+    .filter(task => selectedCategory === "Hepsi" || task.category === selectedCategory)
+    .sort(sortByPriority)
+    .forEach(task => addTask(task.text, task.category, task.deadline, task.priority, task.completed));
+});
+
+// 🔥 Öncelik sıralama fonksiyonu
+function sortByPriority(a, b) {
+  const priorityOrder = { "Yüksek": 3, "Orta": 2, "Düşük": 1 };
+  return priorityOrder[b.priority] - priorityOrder[a.priority];
+}
+
+
+  </script>
+</body>
+</html>
